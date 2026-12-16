@@ -14,7 +14,7 @@ A single-HTML app that converts DOCX, PPTX, XLSX, PDF, TXT, HTML, CSV, and TSV c
 
 GitHub Pages delivers the initial HTML. After it loads, document parsing, Markdown generation, preview, and export are processed on your device. The selected documents and generated results are not uploaded by the app.
 
-Open the demo above to see the current interface.
+![Book club notes converted from HTML, with the Markdown editor and preview side by side](assets/screenshot-en.png)
 
 ## Features
 
@@ -51,11 +51,13 @@ The template build validates pinned dependencies, single-file output, CSP, runti
 
 ## Usage
 
-1. Choose or drag DOCX, PPTX, XLSX, PDF, TXT, HTML, CSV, or TSV files into the app.
-2. Multiple files are queued and converted sequentially.
-3. Select a completed result and review **Markdown / Preview / Document information**.
-4. Change the output filename if needed, then copy or save the result.
-5. Use **Save all as ZIP** when you want to package all successful batch results together.
+1. Select **Choose files**. On a computer you can also drop documents in the dashed area.
+2. Files convert in order. Use **Add files** or drop more files on the list.
+3. Select a file to edit its Markdown, preview it or check the **Info** tab for missing content. On phones, switch views with the bottom tabs.
+4. Edit the output name if needed, then copy or save the result.
+5. **Save all as ZIP** includes partial results but skips failed and cancelled files. Check each warning before using the output.
+
+Open **? → About this app** at the end of Help for the version, UTC build time, MIT license and third-party notices. This also works offline.
 
 ### Editable workspace and conversion settings
 

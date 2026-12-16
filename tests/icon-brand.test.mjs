@@ -13,9 +13,9 @@ test('canonical icon has the exact brand color and quarter-axis corner radii', (
   assert.equal(Number(rect.ry || rect.rx), Number(rect.height) / 4);
   assert.ok(!svg.toLowerCase().includes('#026c54'));
 });
-test('original icon artwork, bounds and padding are preserved', () => {
+test('original icon artwork and the 48px header crop from PR #8 are preserved', () => {
   const stable = svg.replace(/#16624f/gi, '#BRAND').replace(/<rect\b[^>]*>/, s => s.replace(/\s+r[xy]="[^"]*"/g, ''));
-  assert.equal(createHash('sha256').update(stable).digest('hex'), 'c7fc66f04a36b00fb1c3c28a100b3047df48bfd2a23fb5dcc36786d60c0736d1');
+  assert.equal(createHash('sha256').update(stable).digest('hex'), 'ad830a7871009584333969af43f39808b47d3b905cbbc3b448843d4694009244');
 });
 test('runtime header and favicon embed the exact canonical SVG', () => {
   const uri = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');

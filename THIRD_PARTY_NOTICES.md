@@ -15,4 +15,6 @@ PDF.js is used to parse selected PDFs locally and read their text and annotation
 
 The exact package version and npm tarball SHA-256 are pinned in `dependencies.json` and `dependencies.lock.json`. No PDF.js asset is fetched at runtime.
 
+The standalone Help dialog includes the PDF.js copyright and Apache License 2.0 text and the separate Adobe CMap notice. See **About this app → Third-party notices**. When updating PDF.js, compare the embedded texts with the package’s LICENSE and cmaps/LICENSE files.
+
 The repository is based on the Browser Kitty `htmlapps-template`. GitHub Actions in the repository reference their respective GitHub-maintained actions under the terms published by those projects.

@@ -338,10 +338,13 @@ Legacy `.doc` / `.ppt`, AI summarization, external AI APIs, remote URL conversio
 ## Responsive dialog audit
 - Native modal dialogs lock background scrolling for their open lifetime; closing restores ordinary page scrolling.
 
-## Shared mobile footer and Help metadata
+## Header, file picker, Help and footer
 
-- Hide only the informational page footer at the existing 600px mobile-workflow breakpoint; preserve functional actions and navigation.
-- Keep the entire existing build-information block, IDs, population and privacy text intact as the final Help scroll-body item, available on desktop and mobile.
+- Show the localized app name, language switch and Help button in the header, without a version label. Keep the picker and keyboard controls reachable at 320px. The native file input must not add an invisible Tab stop.
+- On desktop, show a drop target and a short local-processing badge before loading files; put the version, MIT license and repository link in the footer. At up to 600px wide or on short coarse-pointer screens (up to 520px high), hide the ordinary footer, badge and drag instructions, not the picker or working navigation.
+- Show one total for the file queue. Preserve the first row click after renaming an output and keep keyboard focus on the matching action after updates. After removal focus a surviving file, not its delete button, or return to Choose files for an empty queue.
+- Help opens at the beginning, scrolls independently and closes with Escape, the backdrop or Close. Keep local processing and unsaved-edit limitations visible. End with a collapsed About this app disclosure on every screen: version from app config, UTC build time from the manifest, MIT text and third-party notices including the manifest dependency count.
+- Keep the existing 48px SVG crop from PR #8. The header, favicon and loader use the same canonical artwork.
 
 ## Conversion reliability (v1.1.0)
 
@@ -354,6 +357,7 @@ Legacy `.doc` / `.ppt`, AI summarization, external AI APIs, remote URL conversio
 
 ## v1.1.0 follow-up
 
+- When a browser lacks async iteration for streams, read the same PDF.js text chunks with the standard reader API. Preserve the built-in XFA path. Report a complete page-read failure as unreadable, not as a suspected scan. A successfully read image-only PDF still reports that OCR is unavailable.
 - Preview supported raster Office assets via revoked local Blob URLs (100 unique assets / 32 MiB source bytes); remote and unsupported images remain placeholders.
 - Preview nested list hierarchy and ordered start values. Word and HTML yield between structural blocks; parsing and individual heavy blocks are still synchronous.
 - Report hidden slides, merged presentation cells, spreadsheet hyperlink targets and non-reproduced numeric formats.

@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { launch, fixture, until, plain } = require('./app-harness.cjs');
+const { launch, fixture, until, plain, config } = require('./app-harness.cjs');
 const xml = contents => `<w:root xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${contents}</w:root>`;
 const numbered = '<w:abstractNum w:abstractNumId="8"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="8"/></w:num>';
 function paragraphInfo(app, styles, properties) {
@@ -68,11 +68,18 @@ test('clear while a conversion is waiting prevents stale results from reappearin
   app.resetSession(); await app.addFiles([new File(['New content'], 'new.txt')]); finish('Old content'); await until(() => !app.busy);
   assert.equal(app.items.length, 1); assert.equal(app.items[0].file.name, 'new.txt'); assert.equal(app.result.markdown.trim(), 'New content');
 });
-test('header uses compact destination language, localized help and actual patch version', t => {
+test('localized header keeps the language switch and Help separate from the version in the footer', t => {
   for (const lang of ['en', 'ja']) {
     const { document } = launch(t, lang); const button = document.querySelector('#languageButton');
     assert.equal(button.textContent, lang === 'ja' ? 'EN' : 'JA'); assert.equal(button.title, button.getAttribute('aria-label'));
-    assert.equal(document.querySelector('#versionBadge').textContent, 'v1.1.0');
+    assert.equal(document.querySelector('header h1')?.textContent, lang === 'ja' ? config.nameJa : config.name);
+    assert.ok(!document.querySelector('header').textContent.includes(config.version));
+    const footer = document.querySelector('footer');
+    assert.equal(footer.querySelector('#footerVersion')?.textContent, 'v' + config.version);
+    assert.match(footer.textContent, /MIT License/);
+    const link = footer.querySelector('a');
+    assert.equal(link.href, 'https://github.com/ttomohisa/htmlapps-document-to-markdown');
+    assert.ok(link.relList.contains('noopener') && link.relList.contains('noreferrer'));
     assert.equal(document.querySelector('#helpButton').title, document.querySelector('#helpButton').getAttribute('aria-label'));
     if (lang === 'ja') assert.equal(document.querySelector('[data-i18n="localBadge"]').textContent, '完全ローカル処理');
   }

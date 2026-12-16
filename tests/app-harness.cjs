@@ -5,7 +5,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'src/index.template.html'), 'utf8');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'app.config.json'), 'utf8'));
-function launch(t, language = 'en') {
+function launch(t, language = 'en', manifest = { dependencies: [] }) {
   const messages = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => messages.push(error));
@@ -21,9 +21,9 @@ function launch(t, language = 'en') {
   Object.defineProperty(window.navigator, 'language', { value: language });
   let script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
     .replace('__APP_CONFIG_JSON__', JSON.stringify(config))
-    .replace('__BUILD_MANIFEST_JSON__', '{"dependencies":[]}')
+    .replace('__BUILD_MANIFEST_JSON__', JSON.stringify(manifest))
     .replace('__EMBEDDED_ASSET_BUNDLE_JSON__', '{}');
-  script = script.replace(/\}\)\(\);\s*$/, `window.testApp = { convertFile, decodeTextFile, parseUnitRange, transformOutput, buildStoredZip, checkEmbeddedLimit, selectPartialOutput, combineResults, xlsxSerialDate, xlsxCellValue, renderXlsxWorksheet, docxToMarkdown, parseXml, parseDocxStyles, parseDocxNumbering, docxParagraphInfo, renderDocxBlocks, addFiles, cancelItem, resetSession, removeItem, processQueue, showSelectedItem, normalizedFilenameBase, markdownToSafeHtml, openZip, downloadAllResults, downloadMarkdown, get items() { return batchItems; }, get result() { return currentResult; }, get busy() { return processingQueue; } }; })();`);
+  script = script.replace(/\}\)\(\);\s*$/, `window.testApp = { setPdfModule(module) { pdfjsModulePromise = Promise.resolve(module); }, convertFile, decodeTextFile, parseUnitRange, transformOutput, buildStoredZip, checkEmbeddedLimit, selectPartialOutput, combineResults, xlsxSerialDate, xlsxCellValue, renderXlsxWorksheet, docxToMarkdown, parseXml, parseDocxStyles, parseDocxNumbering, docxParagraphInfo, renderDocxBlocks, addFiles, cancelItem, resetSession, removeItem, processQueue, showSelectedItem, normalizedFilenameBase, markdownToSafeHtml, openZip, downloadAllResults, downloadMarkdown, get items() { return batchItems; }, get result() { return currentResult; }, get busy() { return processingQueue; } }; })();`);
   window.eval(script);
   if (t) t.after(() => window.close());
   return { window, document: window.document, app: window.testApp, messages };

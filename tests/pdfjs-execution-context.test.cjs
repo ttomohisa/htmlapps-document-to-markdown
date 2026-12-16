@@ -40,3 +40,67 @@ test('PDF.js initialization imports WorkerMessageHandler in-thread without creat
   assert.equal(pdfjs.GlobalWorkerOptions.workerPort, null);
   assert.deepEqual(calls, [['pdfjs', 'worker'], ['pdfjs', 'main']]);
 });
+
+const { launch, fixture } = require('./app-harness.cjs');
+
+function pdfReader(t, options = {}) {
+  const { window, app } = launch(t);
+  const calls = [];
+  const items = ['First line', 'Second line'].map((str, index) => ({
+    str, transform: [12, 0, 0, 12, 20, 200 - index * 20], width: 30, height: 12
+  }));
+  window.ReadableStream = options.asyncIterator ? ReadableStream : class ReaderOnlyStream {};
+  const page = {
+    isPureXfa: options.xfa,
+    getViewport: () => ({ width: 600 }),
+    getAnnotations: async () => [],
+    async getTextContent() {
+      calls.push('normal');
+      if (options.fail || !(options.asyncIterator || options.xfa)) throw new TypeError('Cannot read text');
+      return { items };
+    },
+    streamTextContent() {
+      calls.push('stream');
+      const chunks = options.empty ? [] : items.map(item => ({ items: [item] }));
+      return { getReader: () => ({
+        async read() {
+          if (options.fail) throw new Error('Cannot read page');
+          return chunks.length ? { done: false, value: chunks.shift() } : { done: true };
+        },
+        releaseLock() { calls.push('release'); }
+      }) };
+    }
+  };
+  app.setPdfModule({ getDocument: () => ({
+    promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
+    async destroy() { calls.push('destroy'); }
+  }) });
+  return { calls, convert: () => app.convertFile(fixture('sample.pdf')) };
+}
+
+test('PDF streams without async iteration preserve the usual text across chunks and release the reader', async t => {
+  const regular = pdfReader(t, { asyncIterator: true });
+  const fallback = pdfReader(t);
+  const result = await fallback.convert();
+  assert.match(result.markdown, /First line[\s\S]*Second line/);
+  assert.equal(result.markdown, (await regular.convert()).markdown);
+  assert.deepEqual(regular.calls, ['normal', 'destroy']);
+  assert.deepEqual(fallback.calls, ['stream', 'release', 'destroy']);
+});
+
+test('the XFA path uses the built-in text API even without stream iteration', async t => {
+  const xfa = pdfReader(t, { xfa: true });
+  assert.match((await xfa.convert()).markdown, /First line/);
+  assert.deepEqual(xfa.calls, ['normal', 'destroy']);
+});
+
+test('a failed PDF reader is not reported as a scan or retried; only a readable empty page has no text', async t => {
+  for (const asyncIterator of [false, true]) {
+    const broken = pdfReader(t, { asyncIterator, fail: true });
+    await assert.rejects(broken.convert, /PDF_INVALID/);
+    assert.deepEqual(broken.calls, asyncIterator ? ['normal', 'destroy'] : ['stream', 'release', 'destroy']);
+  }
+  const scan = pdfReader(t, { empty: true });
+  await assert.rejects(scan.convert, /PDF_NO_TEXT/);
+  assert.deepEqual(scan.calls, ['stream', 'release', 'destroy']);
+});

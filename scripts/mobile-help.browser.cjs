@@ -5,20 +5,49 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { verifyExportAndTablet } = require('./export-review.browser.cjs');
 const buildSelector = "#helpDialog details.build-details";
-const disclosureSelector = "#helpDialog details.build-details";
+const manifest = require('../dist/dependency-manifest.json');
+const builtAt = manifest.generatedAtUtc.slice(0, 16).replace('T', ' ') + ' UTC';
 
 
 async function prepareApp(page,width,label){
  assert.equal(await page.locator('#heroTitle').count(),0,label+': no hero title');
  assert.equal(await page.locator('[data-i18n="dropSub"]').count(),0,label+': no redundant drop subtitle');
  assert.equal(await page.locator('#pageIntro').isVisible(),true,label+': initial description');
- if(!label.startsWith('document-to-markdown.html')){assert.ok(await page.evaluate(()=>{const main=document.querySelector('main').getBoundingClientRect(),head=document.querySelector('.header-inner').getBoundingClientRect(),footer=document.querySelector('footer');return Math.abs(main.left-head.left)<1&&Math.abs(main.right-head.right)<1&&(getComputedStyle(footer).display==='none'||Math.abs(footer.getBoundingClientRect().left-main.left)<1&&Math.abs(footer.getBoundingClientRect().right-main.right)<1)}),label+': aligned content width');}
+ assert.ok(await page.evaluate(() => {
+   const main = document.querySelector('main').getBoundingClientRect();
+   return ['.header-inner', 'footer'].every(selector => {
+     const node = document.querySelector(selector);
+     const rect = node.getBoundingClientRect();
+     return getComputedStyle(node).display === 'none' ||
+       (Math.abs(main.left - rect.left) < 1 && Math.abs(main.right - rect.right) < 1);
+   });
+ }), label + ': aligned content width');
+ assert.ok(!(await page.locator('header').innerText()).includes(manifest.app.version), label + ': no header version');
+ assert.ok(await page.locator('#brandName').evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1), label + ': complete app name');
+ for (const id of ['languageButton', 'helpButton', 'chooseButton']) {
+   const box = await page.locator('#' + id).boundingBox();
+   assert.ok(box.width >= 44 && box.height >= 44, label + ': touch target ' + id);
+ }
+ assert.equal(await page.locator('.drop-title').isVisible(), width > 600, label + ': device-appropriate drop prompt');
+ assert.equal(await page.locator('#footerVersion').textContent(), 'v' + manifest.app.version);
+ assert.equal(await page.locator('#buildVersion').textContent(), manifest.app.version);
+ assert.equal(await page.locator('#builtAt').textContent(), builtAt);
+ assert.equal(await page.locator('#dependencyCount').textContent(), String(manifest.dependencies.length));
+ await page.locator('#chooseButton').focus();
+ await page.keyboard.press('Tab');
+ assert.ok(await page.locator('#conversionSettings > summary').evaluate(el => el === document.activeElement), label + ': no hidden tab stop after picker');
  assert.equal(await page.locator('#appMobileBottomBar').isVisible(),width<=600,label+': functional page tabs');
  if(width<=600)assert.ok(await page.locator('#appMobileBottomBar').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}),label+': functional tabs fit');
 }
 async function smoke(page,results,file){
- await page.locator('#fileInput').setInputFiles({name:'synthetic-document.html',mimeType:'text/html',buffer:Buffer.from('<!doctype html><h1>Synthetic heading</h1><p>Local sample paragraph.</p><ul><li>First</li><li>Second</li></ul>')});await page.waitForFunction(()=>!document.querySelector('#downloadButton').disabled);assert.equal(await page.locator('#pageIntro').isVisible(),false);assert.equal(await page.locator('#fileIntro').isVisible(),false);await page.locator('#mobileInfo').click();assert.ok(await page.locator('dl.stats-grid .stat-row').count()>0);assert.equal(await page.locator('.stat-card').count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(results,file.includes('self-extract')?'info-mobile-loader.png':'info-mobile-readable.png')});await page.locator('#mobileMarkdown').click();assert.ok(await page.locator('#downloadButton').evaluate(el=>el.getBoundingClientRect().top<document.querySelector('#markdownOutput').getBoundingClientRect().top));assert.ok(await page.locator('#editUndo').evaluate(el=>!!el.querySelector('svg')&&!!el.getAttribute('aria-label')&&el.getBoundingClientRect().width>=40));const original=await page.locator('#markdownOutput').inputValue();await page.locator('#markdownOutput').fill(original+'\nMobile edit');await page.locator('#editUndo').click();assert.equal(await page.locator('#markdownOutput').inputValue(),original);await page.locator('#editRedo').click();await page.locator('#outputFilename').fill('mobile-help-document');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(results,file.includes('self-extract')?'editor-mobile-loader.png':'editor-mobile-readable.png')});
+ const choosing = page.waitForEvent('filechooser');
+ await page.locator('#chooseButton').focus();
+ await page.keyboard.press('Enter');
+ const picker = await choosing;
+ assert.ok(picker.isMultiple());
+ await picker.setFiles({name:'synthetic-document.html',mimeType:'text/html',buffer:Buffer.from('<!doctype html><h1>Synthetic heading</h1><p>Local sample paragraph.</p><ul><li>First</li><li>Second</li></ul>')});await page.waitForFunction(()=>!document.querySelector('#downloadButton').disabled);assert.equal(await page.locator('#pageIntro').isVisible(),false);assert.equal(await page.locator('#fileIntro').isVisible(),false);await page.locator('#mobileInfo').click();assert.ok(await page.locator('dl.stats-grid .stat-row').count()>0);assert.equal(await page.locator('.stat-card').count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(results,file.includes('self-extract')?'info-mobile-loader.png':'info-mobile-readable.png')});await page.locator('#mobileMarkdown').click();assert.ok(await page.locator('#downloadButton').evaluate(el=>el.getBoundingClientRect().top<document.querySelector('#markdownOutput').getBoundingClientRect().top));assert.ok(await page.locator('#editUndo').evaluate(el=>!!el.querySelector('svg')&&!!el.getAttribute('aria-label')&&el.getBoundingClientRect().width>=40));const original=await page.locator('#markdownOutput').inputValue();await page.locator('#markdownOutput').fill(original+'\nMobile edit');await page.locator('#editUndo').click();assert.equal(await page.locator('#markdownOutput').inputValue(),original);await page.locator('#editRedo').click();await page.locator('#outputFilename').fill('mobile-help-document');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(results,file.includes('self-extract')?'editor-mobile-loader.png':'editor-mobile-readable.png')});
  const pending=page.waitForEvent('download');await page.locator('#downloadButton').click();const download=await pending;assert.equal(download.suggestedFilename(),'mobile-help-document.md');const target=path.join(results,file.includes('self-extract')?'synthetic-loader.md':'synthetic-readable.md');await download.saveAs(target);const markdown=fs.readFileSync(target,'utf8');assert.match(markdown,/# Synthetic heading/);assert.match(markdown,/Local sample paragraph/);assert.match(markdown,/First/);assert.match(markdown,/Second/);assert.match(markdown,/Mobile edit/);
  console.log('PASS synthetic HTML to edited-name Markdown '+file);
 }
@@ -38,6 +67,14 @@ async function conversionSmoke(page,errors,results,file){
  await load('sample.pptx',/Quarterly Review/);
  assert.equal(await page.locator('#pageIntro').isVisible(),false);assert.ok(await page.locator('dl.stats-grid .stat-row').count()>=8);assert.equal(await page.locator('.stat-card').count(),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // Leaving the file name must not rebuild the queue before its click is delivered.
+ await page.locator('#outputFilename').fill('renamed.md');
+ await page.locator('.queue-main').first().click();
+ assert.match(await page.locator('#markdownOutput').inputValue(),/テスト文書/);
+ await page.locator('.queue-main').nth(1).focus();
+ await page.keyboard.press('Enter');
+ assert.equal(await page.locator('#outputFilename').inputValue(),'renamed');
+ assert.ok(await page.locator('.is-selected .queue-main').evaluate(button => button === document.activeElement));
  await load('sample.xlsx',/売上 2026/);
  await load('sample.pdf',/日本語PDFテスト/);
  await page.locator('#conversionSettings > summary').click();await page.locator('#sourceRange').fill('3');await page.locator('#applyConversion').click();await page.waitForFunction(()=>document.querySelector('#markdownOutput').value.includes('<!-- Page 3 -->')&&!document.querySelector('#markdownOutput').value.includes('<!-- Page 1 -->'),null,{timeout:60000});
@@ -87,23 +124,26 @@ async function main() {
 
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
 
-            await page.locator('#helpButton').click();
+            await page.locator('#helpButton').focus();
+            await page.keyboard.press('Enter');
             const body = page.locator('#helpDialog > .dialog-body');
             assert.ok(await body.evaluate(el => el.lastElementChild.contains(document.querySelector('#buildVersion'))), label + ': build is final body child');
             assert.equal(await page.locator(buildSelector).count(), 1, label);
             assert.equal(await page.locator(buildSelector).isVisible(), true, label);
             for (const id of ["buildVersion", "builtAt", "dependencyCount"]) assert.equal(await page.locator('#' + id).count(), 1, label);
 
-            if (await page.locator(disclosureSelector).getAttribute('open') === null) {
-              const summary = page.locator(disclosureSelector).locator('summary');
+            assert.equal(await body.evaluate(el => /ドロップ|drop/i.test(el.innerText)), width > 600, label + ': device-appropriate Help');
+            assert.equal(await page.locator(buildSelector).getAttribute('open'), null, label + ': starts collapsed');
+            {
+              const summary = page.locator(buildSelector + ' > summary');
               await summary.focus();
               await page.keyboard.press('Enter');
-              assert.equal(await page.locator(disclosureSelector).getAttribute('open'), '', label);
+              assert.equal(await page.locator(buildSelector).getAttribute('open'), '', label);
               assert.notEqual(await page.locator('#buildVersion').innerText(), '—', label);
               assert.ok(!['','—','-'].includes((await page.locator("#dependencyCount").innerText()).trim()),label+': populated metadata');
             }
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-            const finalItem = page.locator("#dependencyCount");
+            const finalItem = page.locator(buildSelector + ' > details:last-child > summary');
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();
             console.log('GEOMETRY ' + label + ' ' + JSON.stringify({ finalBox, bodyBox, viewportHeight: height }));
             assert.ok(finalBox && bodyBox && finalBox.y >= 0 && finalBox.y + finalBox.height <= height && finalBox.y >= bodyBox.y - 1 && finalBox.y + finalBox.height <= bodyBox.y + bodyBox.height + 1, label + ': final Help item reachable');
@@ -125,7 +165,10 @@ async function main() {
             assert.equal(await page.evaluate(() => scrollY), beforeScroll, label + ': background locked');
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Escape');
+            assert.equal(await page.evaluate(() => document.activeElement.id), 'helpButton', label + ': keyboard focus restored');
             await page.locator('#helpButton').click();
+            assert.equal(await body.evaluate(el => el.scrollTop), 0, label + ': Help reopens at the beginning');
+            assert.equal(await page.locator(buildSelector).getAttribute('open'), null, label + ': About closes on reopen');
             await page.locator('#closeHelpButton').click();
             assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': reopen and Close');
             await page.locator('#helpButton').click();
@@ -145,6 +188,7 @@ async function main() {
         }
       }
     }
+    await verifyExportAndTablet(browser,results);
   } finally {
     await browser.close();
   }

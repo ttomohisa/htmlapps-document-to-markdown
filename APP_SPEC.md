@@ -2,7 +2,7 @@
 
 ## Product
 
-**Document to Markdown v1.1.0**
+**Document to Markdown v1.1.1**
 
 Browser-only document-to-Markdown converter for Browser Kitty.
 
@@ -20,7 +20,7 @@ Document to Markdown extracts useful document structure into Markdown while keep
 
 The product prioritizes semantic structure over visual fidelity. It does not promise pixel-perfect reconstruction of the source document.
 
-## 2. Current release scope — v1.1.0
+## 2. Current release scope — v1.1.1
 
 Supported input formats:
 
@@ -307,7 +307,7 @@ Best effort:
 - Additional files can be appended to an active queue while processing continues.
 - Selecting a completed queue row switches Markdown, Preview, and Info to that result.
 - Individual result export supports normal `.md`, DOCX/PPTX image ZIP output, and optional Base64-embedded Markdown when extracted images exist.
-- **Save all as ZIP** includes one folder per successful result, with its Markdown and any extracted `images/` assets.
+- **Review batch ZIP** lists one folder per saved result, with the Markdown and referenced `images/` assets. It also lists excluded files. A separate confirmation saves the displayed plan.
 - Duplicate output folder names are de-duplicated rather than overwritten.
 - Individual completed/failed/cancelled rows can be removed; removal offers Undo where practical.
 - Clear all uses a confirmation dialog and never deletes original source files.
@@ -338,10 +338,13 @@ Legacy `.doc` / `.ppt`, AI summarization, external AI APIs, remote URL conversio
 ## Responsive dialog audit
 - Native modal dialogs lock background scrolling for their open lifetime; closing restores ordinary page scrolling.
 
-## Shared mobile footer and Help metadata
+## Header, file picker, Help and footer
 
-- Hide only the informational page footer at the existing 600px mobile-workflow breakpoint; preserve functional actions and navigation.
-- Keep the entire existing build-information block, IDs, population and privacy text intact as the final Help scroll-body item, available on desktop and mobile.
+- Show the localized app name, language switch and Help button in the header, without a version label. Keep the picker and keyboard controls reachable at 320px. The native file input must not add an invisible Tab stop.
+- On desktop, show a drop target and a short local-processing badge before loading files; put the version, MIT license and repository link in the footer. At up to 600px wide or on short coarse-pointer screens (up to 520px high), hide the ordinary footer, badge and drag instructions, not the picker or working navigation.
+- Show one total for the file queue. Preserve the first row click after renaming an output and keep keyboard focus on the matching action after updates. After removal focus a surviving file, not its delete button, or return to Choose files for an empty queue.
+- Help opens at the beginning, scrolls independently and closes with Escape, the backdrop or Close. Keep local processing and unsaved-edit limitations visible. End with a collapsed About this app disclosure on every screen: version from app config, UTC build time from the manifest, MIT text and third-party notices including the manifest dependency count.
+- Keep the existing 48px SVG crop from PR #8. The header, favicon and loader use the same canonical artwork.
 
 ## Conversion reliability (v1.1.0)
 
@@ -354,6 +357,7 @@ Legacy `.doc` / `.ppt`, AI summarization, external AI APIs, remote URL conversio
 
 ## v1.1.0 follow-up
 
+- When a browser lacks async iteration for streams, read the same PDF.js text chunks with the standard reader API. Preserve the built-in XFA path. Report a complete page-read failure as unreadable, not as a suspected scan. A successfully read image-only PDF still reports that OCR is unavailable.
 - Preview supported raster Office assets via revoked local Blob URLs (100 unique assets / 32 MiB source bytes); remote and unsupported images remain placeholders.
 - Preview nested list hierarchy and ordered start values. Word and HTML yield between structural blocks; parsing and individual heavy blocks are still synchronous.
 - Report hidden slides, merged presentation cells, spreadsheet hyperlink targets and non-reproduced numeric formats.
@@ -381,3 +385,9 @@ Use shared header/main/footer content width and gutter; keep the existing mobile
 - Keep the previous result and edit history until reconversion succeeds. Restore them on cancellation or failure. Initial failed conversions still expose retry.
 - ZIP input validates directory bounds, local header names/methods and CRC-32 of read entries. ZIP export rejects duplicate and traversal paths, caps output at 512 MiB, and embedded Markdown estimates expansion including repeated references (64 million code units).
 - Reject malformed quoted CSV/TSV fields; show actionable localized errors. Text encoding is displayed only for text inputs. External image URLs with unsafe schemes are omitted; user-initiated link navigation is not part of the no-automatic-network guarantee.
+
+## v1.1.1 save and batch workflows
+
+- Keep one filename field, the displayed suffix and Save/Copy together above the editor. Offer the three image export modes only while the editor references images extracted from the selected source. Start with Markdown only; after choosing a mode, keep it per file until the result stops referencing those images. Copy, editing history, partial range and text selection exports keep their original behavior.
+- At 601–999 px, cap the scrollable file list and provide explicit focusable links between it and the selected result. Keep the current result view on the way down; focus the selected row on return. Do not enable a result link for a file that has no result, and retain the existing phone and sidebar modes.
+- Keep the ZIP review local and read-only. List the actual de-duplicated Markdown and referenced image paths, record files saved (including partial results) and explain why others are excluded. Use source unit locations when the conversion can identify them; distinguish the chosen source range from missing units and diagnostics. Freeze the archive plan for confirmation. If the files, converted results, edited content or output names change before confirmation, refresh the list without writing an archive and require another confirmation.

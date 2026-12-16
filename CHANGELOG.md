@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1 - 2026-12-16
+
+- Edit the filename and choose Markdown only, ZIP with images or embedded images in one place above the editor.
+- Jump from the file list to the selected result and back on tablet-width layouts. Keep the selection and keyboard focus.
+- Before saving a batch ZIP, see the actual output names, image paths, partial results and files left out. Show named page, slide and sheet omissions where available. Refresh the review and require confirmation again if the batch changes.
+
+- Simplify the bilingual header and file list. Keep file selection prominent on phones and put the version, build time and offline license texts at the end of Help.
+- Let the first click after editing an output name switch documents. Keep keyboard focus in the file list after selecting or removing a row, and reopen Help at the top.
+- Read PDF text on browsers with stream readers but no async stream iteration. Distinguish a complete page-read failure from an image-only PDF.
+- Refresh the usage guides, offline checks and screenshots. Align the icon test with the shipped viewBox from PR #8 without changing the icon.
+
 ## 1.1.0 - 2026-11-25
 
 - Preserve prior edited results when reconversion fails or is cancelled; validate ZIP integrity and cap archive/Base64 output; reject malformed quoted CSV, improve copy fallback and clarify Help and documentation.

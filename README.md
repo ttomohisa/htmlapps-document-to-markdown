@@ -14,7 +14,7 @@ A single-HTML app that converts DOCX, PPTX, XLSX, PDF, TXT, HTML, CSV, and TSV c
 
 GitHub Pages delivers the initial HTML. After it loads, document parsing, Markdown generation, preview, and export are processed on your device. The selected documents and generated results are not uploaded by the app.
 
-Open the demo above to see the current interface.
+![Book club notes converted from HTML, with the Markdown editor and preview side by side](assets/screenshot-en.png)
 
 ## Features
 
@@ -37,8 +37,10 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-document-to-markdown/)
 ### Use a downloaded file
 
 1. Get `index.html` (readable) or `index.self-extract.html` (compressed) from [GitHub Releases](https://github.com/ttomohisa/htmlapps-document-to-markdown/releases) or a build artifact.
-2. Open it in current Chrome or Edge. Firefox and Safari are best-effort targets, not verified for this release.
+2. Open the HTML in a current version of Chrome or Edge.
 3. Document conversion runs locally in the browser.
+
+Both HTML variants were tested on Linux with Chromium 159, Firefox 146 and WebKit 26. The checks covered all eight input formats and ZIP export. They did not cover physical phones or Safari on macOS or iOS.
 
 ### Build it locally (advanced)
 
@@ -51,15 +53,17 @@ The template build validates pinned dependencies, single-file output, CSP, runti
 
 ## Usage
 
-1. Choose or drag DOCX, PPTX, XLSX, PDF, TXT, HTML, CSV, or TSV files into the app.
-2. Multiple files are queued and converted sequentially.
-3. Select a completed result and review **Markdown / Preview / Document information**.
-4. Change the output filename if needed, then copy or save the result.
-5. Use **Save all as ZIP** when you want to package all successful batch results together.
+1. Select **Choose files**. On a computer you can also drop documents in the dashed area.
+2. Files convert in order. Use **Add files** or drop more files on the list.
+3. Select a file to edit its Markdown, preview it or check the **Info** tab for missing content. On phones, switch views with the bottom tabs.
+4. Edit the output name beside the save controls. If the Markdown references images extracted from the document, choose how to save them. **Copy** always copies the editor text.
+5. Use **Review batch ZIP** to check which Markdown and image files will be saved. Partial results are included; failed, cancelled and unfinished files are listed but not saved. Available page, slide and sheet details show what was left out.
+
+Open **? → About this app** at the end of Help for the version, UTC build time, MIT license and third-party notices. This also works offline.
 
 ### Editable workspace and conversion settings
 
-The desktop workspace shows the file queue and selected result, with Markdown, Preview, Split and Info views. On mobile, the bottom navigation remains available and Copy/Save are above the editor. Edit Markdown locally, undo/redo recent changes, restore the conversion result, search/replace literal text, and navigate via the outline. Edits are kept separately for each file during the session and are not persisted. Source statistics describe the conversion, not manual edits.
+The desktop workspace shows the file queue and selected result, with Markdown, Preview, Split and Info views. On phones, the file name, format, Save and Copy stay above the editor and the bottom tabs remain available. At widths from 601 to 999 px, use **Go to result** and **File list** to move between the selected result and file list. Edit Markdown locally, undo/redo recent changes, restore the conversion result, search/replace literal text, and navigate via the outline. Edits are kept separately for each file during the session and are not persisted. Source statistics describe the conversion, not manual edits.
 
 Conversion settings apply to the next files before loading, or to a selected file when you choose Convert again. PDF pages, PowerPoint slides and visible Excel sheets can be selected by original number (for example `1, 3-5`). Non-text files ignore text encoding; formats without numbered units ignore ranges. Explicit text encodings include UTF-8, Shift_JIS, UTF-16LE/BE, EUC-JP and Windows-1252. Options control headings, inline formatting, links, Markdown tables (otherwise TSV code blocks), image references and speaker notes. Default settings preserve previous output. Range saving uses the converted source units; to export edited text, select the text or save the full Markdown. Combined output includes edits and can use source filenames, separators and embedded images; without embedding, images are included in a ZIP with unique paths.
 
@@ -67,12 +71,13 @@ Conversion settings apply to the next files before loading, or to a selected fil
 
 Normal output is saved as a `.md` file.
 
-When a DOCX or PPTX result contains embedded images, two additional options appear:
+The format selector appears when the edited Markdown references images extracted from a DOCX or PPTX.
 
-- **Save ZIP with images** — Markdown keeps relative paths such as `images/image-001.png`, and the referenced image files are stored in the same ZIP. This is the recommended default for most use cases.
-- **Embed images in Markdown** — Images are converted to `data:image/...;base64,...` references so the result stays in one `.md` file. This is convenient to move around, but the Markdown file becomes larger.
+- **Markdown only** — Saves only the `.md`. Relative image paths stay in the text; the image files are not saved.
+- **ZIP with images** — Saves the Markdown and its referenced images together. Choose this if the destination does not display embedded images.
+- **Embed images** — Saves one `-embedded.md` file with Base64 images. The file is larger, and some Markdown readers may not display the embedded images.
 
-The Markdown shown in the app is not modified by either export option.
+These choices do not change the editor text, Copy or range exports. In a batch ZIP, each included document has its own folder with its Markdown and referenced images. If the batch changes while the review is open, the list is updated and you confirm it again.
 
 ### Conversion quality report
 

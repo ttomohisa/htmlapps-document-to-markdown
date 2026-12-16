@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { launch, fixture, until, plain } = require('./app-harness.cjs');
+const { launch, fixture, until, plain, config } = require('./app-harness.cjs');
 const xml = contents => `<w:root xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${contents}</w:root>`;
 const numbered = '<w:abstractNum w:abstractNumId="8"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="8"/></w:num>';
 function paragraphInfo(app, styles, properties) {
@@ -68,11 +68,18 @@ test('clear while a conversion is waiting prevents stale results from reappearin
   app.resetSession(); await app.addFiles([new File(['New content'], 'new.txt')]); finish('Old content'); await until(() => !app.busy);
   assert.equal(app.items.length, 1); assert.equal(app.items[0].file.name, 'new.txt'); assert.equal(app.result.markdown.trim(), 'New content');
 });
-test('header uses compact destination language, localized help and actual patch version', t => {
+test('localized header keeps the language switch and Help separate from the version in the footer', t => {
   for (const lang of ['en', 'ja']) {
     const { document } = launch(t, lang); const button = document.querySelector('#languageButton');
     assert.equal(button.textContent, lang === 'ja' ? 'EN' : 'JA'); assert.equal(button.title, button.getAttribute('aria-label'));
-    assert.equal(document.querySelector('#versionBadge').textContent, 'v1.1.0');
+    assert.equal(document.querySelector('header h1')?.textContent, lang === 'ja' ? config.nameJa : config.name);
+    assert.ok(!document.querySelector('header').textContent.includes(config.version));
+    const footer = document.querySelector('footer');
+    assert.equal(footer.querySelector('#footerVersion')?.textContent, 'v' + config.version);
+    assert.match(footer.textContent, /MIT License/);
+    const link = footer.querySelector('a');
+    assert.equal(link.href, 'https://github.com/ttomohisa/htmlapps-document-to-markdown');
+    assert.ok(link.relList.contains('noopener') && link.relList.contains('noreferrer'));
     assert.equal(document.querySelector('#helpButton').title, document.querySelector('#helpButton').getAttribute('aria-label'));
     if (lang === 'ja') assert.equal(document.querySelector('[data-i18n="localBadge"]').textContent, '完全ローカル処理');
   }
@@ -99,11 +106,11 @@ test('image asset exports preserve original package bytes', async t => {
   for (const name of ['sample.docx', 'sample.pptx']) { const file = fixture(name), zip = await app.openZip(await file.arrayBuffer()), result = await app.convertFile(file); for (const asset of result.assets) assert.deepEqual(Buffer.from(asset.bytes), Buffer.from(await zip.read(asset.sourcePath, false))); }
 });
 test('batch ZIP separates duplicate filenames and preserves Markdown bytes', async t => {
-  const { app, window } = launch(t); const saved = [];
+  const { app, window, document } = launch(t); const saved = [];
   window.URL.createObjectURL = blob => { saved.push(blob); return 'blob:test'; }; window.URL.revokeObjectURL = () => {};
   window.HTMLAnchorElement.prototype.click = function () {};
   await app.addFiles([new File(['Alpha'], 'same.txt'), new File(['Beta'], 'same.txt')]); await until(() => !app.busy);
-  await app.downloadAllResults(); const zip = await app.openZip(await saved[0].arrayBuffer());
+  document.querySelector('#downloadAllButton').click(); document.querySelector('#saveBatchZip').click(); const zip = await app.openZip(await saved[0].arrayBuffer());
   assert.equal((await zip.read('same/same.md')).trim(), 'Alpha'); assert.equal((await zip.read('same-2/same.md')).trim(), 'Beta');
 });
 test('individual Markdown save uses edited safe filename and exact UTF-8 content', async t => {
@@ -175,10 +182,10 @@ test('HTML without convertible content fails explicitly and preformatted lines s
   assert.match(r.markdown,/A\n\n\nB/);
 });
 test('batch ZIP folder allocation avoids collision with existing numeric suffix',async t=>{
-  const {app,window}=launch(t);let saved;
+  const {app,window,document}=launch(t);let saved;
   window.URL.createObjectURL=blob=>{saved=blob;return 'blob:test'};window.URL.revokeObjectURL=()=>{};window.HTMLAnchorElement.prototype.click=function(){};
   await app.addFiles([new File(['A'],'same.txt'),new File(['B'],'same.txt'),new File(['C'],'same-2.txt')]);await until(()=>!app.busy);
-  app.downloadAllResults();const zip=await app.openZip(await saved.arrayBuffer());
+  document.querySelector('#downloadAllButton').click(); document.querySelector('#saveBatchZip').click();const zip=await app.openZip(await saved.arrayBuffer());
   assert.equal((await zip.read('same/same.md')).trim(),'A');
   assert.equal((await zip.read('same-2/same.md')).trim(),'B');
   assert.equal((await zip.read('same-2-2/same-2.md')).trim(),'C');

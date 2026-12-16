@@ -58,6 +58,8 @@
 
 `fixtures/partial.xlsx` is derived from the deterministic XLSX fixture with the visible `Dates & Formulas` worksheet deliberately removed. The converter must keep the readable worksheet, return a partial result, and identify **Sheet “Dates & Formulas”** in the Partial failure section.
 
+The PDF.js tests compare the standard text API with reader-only streams, preserve the XFA path, check reader cleanup and distinguish a read error from a page containing no text.
+
 ## Automated app regressions (v1.0.1)
 
 Run `npm ci --ignore-scripts` then `npm test` in this directory with Node.js 24. The repository check runs both commands too. The harness evaluates the actual inline app script in jsdom, with native Node File/Blob/decompression APIs; it does not execute imported document scripts or load external assets. Browser-native PDF, picker, download and layout behavior require the separate browser acceptance pass.
@@ -66,4 +68,10 @@ Run `npm ci --ignore-scripts` then `npm test` in this directory with Node.js 24.
 
 ## v1.1.0 regressions
 
-The Node.js 24 suite covers source ranges, text encoding override, edit history, search/replace, partial and combined exports, range pickers, accessible SVG controls, reconversion rollback, malformed CSV and ZIP integrity/export bounds. The PR Chromium workflow checks both generated variants at multiple desktop/mobile sizes in Japanese and English, including offline Office/PDF fixtures, mobile editing and saving, PDF ranges and combined export. See workflow artifacts for current screenshots; checked-in screenshots depict an earlier interface.
+The Node.js 24 suite covers source ranges, text encoding override, edit history, search/replace, partial and combined exports, range pickers, accessible SVG controls, reconversion rollback, malformed CSV and ZIP integrity/export bounds. The PR Chromium workflow checks both generated variants at multiple desktop/mobile sizes in Japanese and English, including offline Office/PDF fixtures, mobile editing and saving, PDF ranges and combined export. The README screenshots use synthetic book club notes in the current interface.
+
+The shell checks cover the localized title, native picker keyboard path, a single queue total, focus on file changes, Help reopening and offline notices. After building, run `node --test tests/icon-brand.test.mjs` to check the shipped artwork, including the viewBox from PR #8, against both the source SVG and embedded copies. Run `node scripts/mobile-help.browser.cjs` with Playwright and Chromium installed to exercise the generated HTML and root copy.
+
+## v1.1.1 save and batch checks
+
+The export review unit tests compare the visible planned ZIP paths with actual entries and bytes. They check duplicate names, partial and hidden Office units, excluded states, snapshot refresh, filename and format persistence and image references that disappear after editing. `scripts/export-review.browser.cjs` runs via `scripts/mobile-help.browser.cjs`; it checks all three export modes, modal cancel and save, and file/result navigation on the 601–999px layout.

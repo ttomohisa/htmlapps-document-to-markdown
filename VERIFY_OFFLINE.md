@@ -1,6 +1,6 @@
 # Offline / Local Processing Verification
 
-Document to Markdown v1.1.0 is intended to run with no runtime external network access.
+Document to Markdown v1.1.1 is intended to run with no runtime external network access.
 
 ## Release verification
 
@@ -12,16 +12,18 @@ Document to Markdown v1.1.0 is intended to run with no runtime external network 
 6. Confirm Markdown preview, copy, and `.md` save continue to work.
 7. Confirm the Network panel shows no application request for the selected file or generated Markdown.
 8. Repeat with `dist/index.self-extract.html`.
-9. On a smartphone-sized viewport, open Help and scroll to the final item; also verify the bottom page tabs do not cover content.
+9. Repeat the picker and Help checks with the root `document-to-markdown.html`. Compare the version and UTC time in **? → About this app** with `dist/dependency-manifest.json`. Read both license sections without a connection.
+10. In each language, verify that Escape, Close and a backdrop click dismiss Help, that the page behind it stays still, and that Help reopens at the top with About collapsed.
+11. At 320px, 360px and on a short touch landscape screen, check that the title and picker fit without the desktop badge, footer or drop instructions. At desktop width, check the drop target, version, MIT license and GitHub link.
 
 ## Batch / mobile check
 
 1. Select `sample.docx`, `sample.pptx`, `sample.xlsx`, and `sample.pdf` together.
 2. Confirm exactly four queue rows appear and each reaches a terminal state without another file blocking the queue.
-3. Select each completed row and confirm its Markdown / Preview / Info result changes to that source file.
+3. Edit an output name, click a different row once and confirm the result switches. Select a row with Enter, check focus, then return to the previous file and verify its edited name. Remove a file and check focus lands on a file, not the next delete button.
 4. Add another supported file while processing is active and confirm it joins the queue.
 5. Use **Cancel remaining** during an active multi-file batch and confirm queued files become Cancelled and the processing row eventually clears.
-6. Use **Save all as ZIP** and confirm there is one Markdown file per successful result, extracted `images/` assets remain under that document folder, duplicate source basenames are de-duplicated, and `unzip -t` reports no CRC error.
+6. Open **Review batch ZIP** before saving. Check that partial results are included, others are explicitly excluded, and each displayed Markdown and image path matches the actual ZIP entry. Check duplicate source basenames, changed output names, and the CRC with `unzip -t`. Update a still-processing batch during review to verify that confirmation first refreshes the contents instead of saving a changed ZIP.
 7. At 320px and 360px widths, confirm the file queue has no horizontal scrolling, long filenames do not expand the viewport, row actions are tappable, and the fixed mobile bottom bar does not cover content.
 8. Confirm selecting up to 20 files is accepted, while additional files or a batch above 300 MB is rejected with a readable message.
 
@@ -48,9 +50,9 @@ Open the committed XLSX fixture and confirm visible worksheets are emitted in wo
 
 ## PDF check
 
-Open `tests/fixtures/sample.pdf` with the Network panel offline. Confirm all three pages convert in page order, `<!-- Page N -->` markers are present in Markdown source and rendered as localized page labels in preview, English and Japanese text are extracted, link annotations do not cause a request, and PDF layout warnings are shown where detected. Confirm the embedded dependency count is `1` and there is no request for the PDF.js module, worker, CMap files, CDN content, or linked URL.
+With HTTP(S) blocked, open `tests/fixtures/sample.pdf` in browsers with and without async stream iteration. Confirm all three pages convert in page order, `<!-- Page N -->` markers are present in Markdown source and rendered as localized page labels in preview, English and Japanese text are extracted, link annotations do not cause a request, and PDF layout warnings are shown where detected. Confirm the embedded dependency count is `1` and there is no request for the PDF.js module, worker, CMap files, CDN content, or linked URL.
 
-Open `tests/fixtures/scanned.pdf` and confirm the conversion fails with the explicit scan/image-only PDF message explaining that OCR is not yet supported. The file must not be uploaded or sent to an OCR service.
+Then open `tests/fixtures/scanned.pdf` and confirm the conversion fails with the explicit scan/image-only PDF message explaining that OCR is not yet supported. The file must not be uploaded or sent to an OCR service.
 
 ## Conversion quality report
 
@@ -59,6 +61,18 @@ Open `tests/fixtures/scanned.pdf` and confirm the conversion fails with the expl
 3. Confirm slide, sheet, or page locations appear where the fixture exposes a location-specific issue.
 4. Confirm no network request is made while opening the report.
 
-## v1.1.0 workspace and export checks
+## Workspace and export checks
 
-Run `scripts/mobile-help.browser.cjs` with the generated variants and Playwright Chromium. Verify desktop views, mobile editing/undo/redo/save, explicit range conversion, partial and combined downloads, and no HTTP(S) requests. Unit tests also cover encoding override, source range validation, corrupted ZIPs and export limits. Check failed/cancelled reconversion restores prior text. Firefox/Safari and physical mobile devices require separate manual verification; do not infer support from Chromium alone.
+Run `scripts/mobile-help.browser.cjs` with the generated variants and Playwright Chromium. Verify desktop views, mobile editing/undo/redo/save, explicit range conversion, partial and combined downloads, and no HTTP(S) requests. Unit tests also cover encoding override, source range validation, corrupted ZIPs and export limits. Check failed/cancelled reconversion restores prior text. This command covers Chromium only.
+
+## Separate browser checks for the standalone files
+
+Open each generated variant directly from `file://`, using Japanese at 393px and English at 1280px. Convert the eight supported formats, add the two partial Office fixtures and the scanned PDF, and compare the downloaded files across browsers. With one file per format plus these three fixtures, the ZIP should contain 10 Markdown files and 3 images. Check the PDF output against `tests/fixtures/sample.pdf.expected.md`.
+
+These checks passed with Chromium 159 and Firefox 146 in offline mode, and with Linux WebKit 26 blocking HTTP(S) requests. The screen sizes were simulated. Neither physical phones nor Safari on macOS or iOS were tested.
+
+At 320px and 393px, rename a DOCX with images and save in all three modes. Compare the suggested name, editor text, references and ZIP/image bytes. After editing away the image references, the mode selector should disappear. Verify Cancel or Escape in the ZIP review saves nothing and returns focus to the opener. At 601px, 768px and 999px, use the tablet controls with a long file list; check scrolling in both directions, selected result, keyboard focus, and that the controls are absent at 600px and 1000px.
+
+### GitHub Release after merge
+
+A push to `main` triggers `.github/workflows/release.yml`. After the Windows build and Chromium tests pass, the release job uses the version in `app.config.json` and the matching nonempty heading in `CHANGELOG.md`. For a new version, it creates the tag at the exact built commit and attaches the normal and self-extract HTML files. It does not replace an existing release or move an existing mismatched tag. Check the actual merge SHA, tag and assets once the workflow has completed.

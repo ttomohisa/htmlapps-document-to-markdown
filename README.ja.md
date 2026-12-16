@@ -37,8 +37,10 @@ GitHub Pagesから最初のHTMLを読み込んだ後、ファイル解析・Mark
 ### ダウンロードして使う
 
 1. [GitHub Releases](https://github.com/ttomohisa/htmlapps-document-to-markdown/releases) またはビルド成果物から `index.html`（通常版）か `index.self-extract.html`（圧縮版）を入手します。
-2. 最新のChromeまたはEdgeで開きます。Firefox・Safariも対象ですが、今回のリリースでは動作検証を行っていません。
+2. 最新のChromeまたはEdgeでHTMLを開きます。
 3. 以降の文書変換はブラウザ内だけで処理されます。
+
+通常版・圧縮版ともに、LinuxのChromium 159、Firefox 146、WebKit 26で8形式の変換とZIP保存を確認しました。スマホの実機と、macOS・iOSのSafariは未検証です。
 
 ### ビルドして使う（開発者向け）
 

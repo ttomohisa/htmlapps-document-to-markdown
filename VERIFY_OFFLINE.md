@@ -50,9 +50,9 @@ Open the committed XLSX fixture and confirm visible worksheets are emitted in wo
 
 ## PDF check
 
-Open `tests/fixtures/sample.pdf` with the Network panel offline. Confirm all three pages convert in page order, `<!-- Page N -->` markers are present in Markdown source and rendered as localized page labels in preview, English and Japanese text are extracted, link annotations do not cause a request, and PDF layout warnings are shown where detected. Confirm the embedded dependency count is `1` and there is no request for the PDF.js module, worker, CMap files, CDN content, or linked URL.
+With HTTP(S) blocked, open `tests/fixtures/sample.pdf` in browsers with and without async stream iteration. Confirm all three pages convert in page order, `<!-- Page N -->` markers are present in Markdown source and rendered as localized page labels in preview, English and Japanese text are extracted, link annotations do not cause a request, and PDF layout warnings are shown where detected. Confirm the embedded dependency count is `1` and there is no request for the PDF.js module, worker, CMap files, CDN content, or linked URL.
 
-On browsers with and without async stream iteration, first open `tests/fixtures/sample.pdf` and confirm all three pages, including Japanese text on page 3. Then open `tests/fixtures/scanned.pdf` and confirm the conversion fails with the explicit scan/image-only PDF message explaining that OCR is not yet supported. The file must not be uploaded or sent to an OCR service.
+Then open `tests/fixtures/scanned.pdf` and confirm the conversion fails with the explicit scan/image-only PDF message explaining that OCR is not yet supported. The file must not be uploaded or sent to an OCR service.
 
 ## Conversion quality report
 
@@ -63,4 +63,10 @@ On browsers with and without async stream iteration, first open `tests/fixtures/
 
 ## v1.1.0 workspace and export checks
 
-Run `scripts/mobile-help.browser.cjs` with the generated variants and Playwright Chromium. Verify desktop views, mobile editing/undo/redo/save, explicit range conversion, partial and combined downloads, and no HTTP(S) requests. Unit tests also cover encoding override, source range validation, corrupted ZIPs and export limits. Check failed/cancelled reconversion restores prior text. Firefox/Safari and physical mobile devices require separate manual verification; do not infer support from Chromium alone.
+Run `scripts/mobile-help.browser.cjs` with the generated variants and Playwright Chromium. Verify desktop views, mobile editing/undo/redo/save, explicit range conversion, partial and combined downloads, and no HTTP(S) requests. Unit tests also cover encoding override, source range validation, corrupted ZIPs and export limits. Check failed/cancelled reconversion restores prior text. This command covers Chromium only.
+
+## Separate browser checks for the standalone files
+
+Open each generated variant directly from `file://`, using Japanese at 393px and English at 1280px. Convert the eight supported formats, add the two partial Office fixtures and the scanned PDF, and compare the downloaded files across browsers. With one file per format plus these three fixtures, the ZIP should contain 10 Markdown files and 3 images. Check the PDF output against `tests/fixtures/sample.pdf.expected.md`.
+
+These checks passed with Chromium 159 and Firefox 146 in offline mode, and with Linux WebKit 26 blocking HTTP(S) requests. The screen sizes were simulated. Neither physical phones nor Safari on macOS or iOS were tested.

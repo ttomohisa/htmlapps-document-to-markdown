@@ -37,8 +37,10 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-document-to-markdown/)
 ### Use a downloaded file
 
 1. Get `index.html` (readable) or `index.self-extract.html` (compressed) from [GitHub Releases](https://github.com/ttomohisa/htmlapps-document-to-markdown/releases) or a build artifact.
-2. Open it in current Chrome or Edge. Firefox and Safari are best-effort targets, not verified for this release.
+2. Open the HTML in a current version of Chrome or Edge.
 3. Document conversion runs locally in the browser.
+
+Both HTML variants were tested on Linux with Chromium 159, Firefox 146 and WebKit 26. The checks covered all eight input formats and ZIP export. They did not cover physical phones or Safari on macOS or iOS.
 
 ### Build it locally (advanced)
 

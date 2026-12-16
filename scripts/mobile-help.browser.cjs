@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { verifyExportAndTablet } = require('./export-review.browser.cjs');
 const buildSelector = "#helpDialog details.build-details";
 const manifest = require('../dist/dependency-manifest.json');
 const builtAt = manifest.generatedAtUtc.slice(0, 16).replace('T', ' ') + ' UTC';
@@ -187,6 +188,7 @@ async function main() {
         }
       }
     }
+    await verifyExportAndTablet(browser,results);
   } finally {
     await browser.close();
   }

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2026-12-16
+
+- Edit the filename and choose Markdown only, ZIP with images or embedded images in one place above the editor.
+- Jump from the file list to the selected result and back on tablet-width layouts. Keep the selection and keyboard focus.
+- Before saving a batch ZIP, see the actual output names, image paths, partial results and files left out. Show named page, slide and sheet omissions where available. Refresh the review and require confirmation again if the batch changes.
 
 - Simplify the bilingual header and file list. Keep file selection prominent on phones and put the version, build time and offline license texts at the end of Help.
 - Let the first click after editing an output name switch documents. Keep keyboard focus in the file list after selecting or removing a row, and reopen Help at the top.

@@ -123,3 +123,9 @@ Same-repository PRs targeting main build and verify the app before creating a Cl
 ## v1.1.0 application state and release
 
 Each queue item owns conversion settings, source-unit metadata, original Markdown, editable text and bounded undo/redo history. A reconversion retains the preceding result until success; failure or cancellation restores it. The preview is bounded, uses escaped Markdown and local raster Blob URLs, and has no automatic network fetch. Generated artifacts remain derived from the template. The main-only release workflow builds and verifies both HTML variants, then creates the versioned tag/release if absent; PR verification never creates a release.
+
+## v1.1.1 export review
+
+The single-file mode is a preference on the in-memory queue item, not a conversion option or saved setting. The Markdown editor remains the source of truth and ordinary save does not rewrite its image references.
+
+The batch dialog builds one local plan with immutable Markdown strings, references to already extracted image bytes and assigned archive paths. A snapshot of queue state and outputs prevents writing an archive different from the one being reviewed. Refresh before saving when the queue has changed. The preview does not compress files or allocate a duplicate ZIP. Archive validation and size limits still apply at the final save.

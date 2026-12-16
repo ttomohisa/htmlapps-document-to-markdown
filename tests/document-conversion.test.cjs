@@ -106,11 +106,11 @@ test('image asset exports preserve original package bytes', async t => {
   for (const name of ['sample.docx', 'sample.pptx']) { const file = fixture(name), zip = await app.openZip(await file.arrayBuffer()), result = await app.convertFile(file); for (const asset of result.assets) assert.deepEqual(Buffer.from(asset.bytes), Buffer.from(await zip.read(asset.sourcePath, false))); }
 });
 test('batch ZIP separates duplicate filenames and preserves Markdown bytes', async t => {
-  const { app, window } = launch(t); const saved = [];
+  const { app, window, document } = launch(t); const saved = [];
   window.URL.createObjectURL = blob => { saved.push(blob); return 'blob:test'; }; window.URL.revokeObjectURL = () => {};
   window.HTMLAnchorElement.prototype.click = function () {};
   await app.addFiles([new File(['Alpha'], 'same.txt'), new File(['Beta'], 'same.txt')]); await until(() => !app.busy);
-  await app.downloadAllResults(); const zip = await app.openZip(await saved[0].arrayBuffer());
+  document.querySelector('#downloadAllButton').click(); document.querySelector('#saveBatchZip').click(); const zip = await app.openZip(await saved[0].arrayBuffer());
   assert.equal((await zip.read('same/same.md')).trim(), 'Alpha'); assert.equal((await zip.read('same-2/same.md')).trim(), 'Beta');
 });
 test('individual Markdown save uses edited safe filename and exact UTF-8 content', async t => {
@@ -182,10 +182,10 @@ test('HTML without convertible content fails explicitly and preformatted lines s
   assert.match(r.markdown,/A\n\n\nB/);
 });
 test('batch ZIP folder allocation avoids collision with existing numeric suffix',async t=>{
-  const {app,window}=launch(t);let saved;
+  const {app,window,document}=launch(t);let saved;
   window.URL.createObjectURL=blob=>{saved=blob;return 'blob:test'};window.URL.revokeObjectURL=()=>{};window.HTMLAnchorElement.prototype.click=function(){};
   await app.addFiles([new File(['A'],'same.txt'),new File(['B'],'same.txt'),new File(['C'],'same-2.txt')]);await until(()=>!app.busy);
-  app.downloadAllResults();const zip=await app.openZip(await saved.arrayBuffer());
+  document.querySelector('#downloadAllButton').click(); document.querySelector('#saveBatchZip').click();const zip=await app.openZip(await saved.arrayBuffer());
   assert.equal((await zip.read('same/same.md')).trim(),'A');
   assert.equal((await zip.read('same-2/same.md')).trim(),'B');
   assert.equal((await zip.read('same-2-2/same-2.md')).trim(),'C');

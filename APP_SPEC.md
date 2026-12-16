@@ -2,7 +2,7 @@
 
 ## Product
 
-**Document to Markdown v1.1.0**
+**Document to Markdown v1.1.1**
 
 Browser-only document-to-Markdown converter for Browser Kitty.
 
@@ -20,7 +20,7 @@ Document to Markdown extracts useful document structure into Markdown while keep
 
 The product prioritizes semantic structure over visual fidelity. It does not promise pixel-perfect reconstruction of the source document.
 
-## 2. Current release scope — v1.1.0
+## 2. Current release scope — v1.1.1
 
 Supported input formats:
 
@@ -307,7 +307,7 @@ Best effort:
 - Additional files can be appended to an active queue while processing continues.
 - Selecting a completed queue row switches Markdown, Preview, and Info to that result.
 - Individual result export supports normal `.md`, DOCX/PPTX image ZIP output, and optional Base64-embedded Markdown when extracted images exist.
-- **Save all as ZIP** includes one folder per successful result, with its Markdown and any extracted `images/` assets.
+- **Review batch ZIP** lists one folder per saved result, with the Markdown and referenced `images/` assets. It also lists excluded files. A separate confirmation saves the displayed plan.
 - Duplicate output folder names are de-duplicated rather than overwritten.
 - Individual completed/failed/cancelled rows can be removed; removal offers Undo where practical.
 - Clear all uses a confirmation dialog and never deletes original source files.
@@ -385,3 +385,9 @@ Use shared header/main/footer content width and gutter; keep the existing mobile
 - Keep the previous result and edit history until reconversion succeeds. Restore them on cancellation or failure. Initial failed conversions still expose retry.
 - ZIP input validates directory bounds, local header names/methods and CRC-32 of read entries. ZIP export rejects duplicate and traversal paths, caps output at 512 MiB, and embedded Markdown estimates expansion including repeated references (64 million code units).
 - Reject malformed quoted CSV/TSV fields; show actionable localized errors. Text encoding is displayed only for text inputs. External image URLs with unsafe schemes are omitted; user-initiated link navigation is not part of the no-automatic-network guarantee.
+
+## v1.1.1 save and batch workflows
+
+- Keep one filename field, the displayed suffix and Save/Copy together above the editor. Offer the three image export modes only while the editor references images extracted from the selected source. Start with Markdown only; after choosing a mode, keep it per file until the result stops referencing those images. Copy, editing history, partial range and text selection exports keep their original behavior.
+- At 601–999 px, cap the scrollable file list and provide explicit focusable links between it and the selected result. Keep the current result view on the way down; focus the selected row on return. Do not enable a result link for a file that has no result, and retain the existing phone and sidebar modes.
+- Keep the ZIP review local and read-only. List the actual de-duplicated Markdown and referenced image paths, record files saved (including partial results) and explain why others are excluded. Use source unit locations when the conversion can identify them; distinguish the chosen source range from missing units and diagnostics. Freeze the archive plan for confirmation. If the files, converted results, edited content or output names change before confirmation, refresh the list without writing an archive and require another confirmation.

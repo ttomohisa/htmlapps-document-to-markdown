@@ -81,7 +81,8 @@ async function checkViewport(browser, url, digest, width, height) {
         // Large documents can be evicted from the browser's response cache.
         // Verify the actual bytes first, then deliver that same response to the page.
         try {
-          const response = await route.fetch({maxRedirects:0, timeout:30000});
+          // Firefox advertises zstd, which this Playwright request client cannot decode.
+          const response = await route.fetch({headers:{'accept-encoding':'gzip'}, maxRedirects:0, timeout:45000});
           verifyHTML(response.status(), await response.body(), digest);
           verified = true;
           await route.fulfill({response});

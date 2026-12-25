@@ -175,3 +175,7 @@ Local previews show supported embedded raster images (up to 100 unique images an
 ### Export and reconversion limits
 
 Failed or cancelled reconversion preserves the previous result and edit history. ZIP exports are capped at 512 MiB and embedded Markdown at an estimated 64 million UTF-16 code units. Markdown rendering varies across readers. Opening an external link manually initiates a browser request.
+
+## Version and licensing
+
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.

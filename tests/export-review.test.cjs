@@ -173,3 +173,24 @@ test('a delayed close event cannot discard a batch review that was opened again'
   assert.equal(downloads.length,1);
   assert.equal($('batchReviewDialog').open,false);
 });
+
+test('batch ZIP normalizes each pending filename before blur and resolves collisions after normalization', async t => {
+  const {app, $, dispatch, document, downloads} = setup(t);
+  await app.addFiles([new File(['text'], 'one.txt'), fixture('sample.docx'), fixture('sample.pptx')]);
+  await until(() => !app.busy);
+  const inputs = [['markdown','handout.md'], ['zip','handout.zip'], ['embed','handout-embedded.md']];
+  for (const [i,[mode,value]] of inputs.entries()) {
+    app.showSelectedItem(app.items[i]);
+    $('outputFormat').value = mode;
+    dispatch($('outputFormat'), 'change');
+    $('outputFilename').value = value;
+    dispatch($('outputFilename'));
+  }
+  click($, 'downloadAllButton');
+  const paths = [...document.querySelectorAll('[data-zip-path]')].map(el=>el.textContent);
+  assert.deepEqual(paths.filter(name=>name.endsWith('.md')), ['handout/handout.md','handout-2/handout.md','handout-3/handout.md']);
+  click($, 'saveBatchZip');
+  const zip = await app.openZip(await downloads[0].blob.arrayBuffer());
+  assert.deepEqual([...zip.entries.keys()], paths);
+  assert.equal(await zip.read(paths[0]), 'text\n');
+});

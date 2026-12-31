@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Keep failed and cancelled rows selected when the queue finishes. Show the previous result read-only during reconversion and keep its edit history if the attempt fails or is cancelled.
+- Handle parentheses and PDF annotation links in Preview. Omit unsafe Office link targets while preserving labels and report omitted content.
+- Read Word smart tags and one representation of alternate content without duplicating text.
+- Normalize batch ZIP names before resolving duplicate folders, including edits still in the filename field.
+- Build the offline license texts from their original files and include the distribution variant in copied version information.
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
 

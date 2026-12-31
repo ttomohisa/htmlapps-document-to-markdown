@@ -72,7 +72,9 @@ foreach ($entry in $settings.bundled) {
     if ((Read-InfoHash $body) -ne $entry.sha256) { throw "Review changed license text: $file" }
     $notices += '<details><summary>' + (Encode-Info $entry.name) + '</summary><pre>' + (Encode-Info $body) + '</pre></details>'
 }
-if (!$Template.Contains('<!--BK:VERSION-->') -or !$Template.Contains('data-bk-license')) { throw 'Missing offline app information markers' }
+foreach ($marker in @('<!--BK:VERSION-->', '<!--BK:VARIANT-->', '<!--BK:ORIGINAL-->', '<!--BK:NOTICES-->', 'data-bk-license')) {
+    if (!$Template.Contains($marker)) { throw "Missing offline app information marker: $marker" }
+}
 $values = [ordered]@{
     'NAME' = Encode-Info $cfg.name
     'VERSION' = Encode-Info $version

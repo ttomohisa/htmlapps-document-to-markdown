@@ -56,7 +56,8 @@ Generated Markdown uses a GitHub-Flavored-Markdown-compatible subset where pract
 - Parse `word/document.xml`, `word/styles.xml`, `word/numbering.xml`, and document relationships when present.
 - Resolve paragraph numbering from paragraph styles and their `basedOn` chain before applying direct paragraph overrides. Explicit `numId=0` removes numbering; malformed style cycles terminate safely.
 - Convert Heading 1–6 / Title-like paragraph styles, normal paragraphs, ordered and unordered lists, tables, hyperlinks, bold, italic, and strikethrough text.
-- Preserve external hyperlink targets as Markdown text without requesting them.
+- Preserve supported hyperlink targets as Markdown text without requesting them. Keep the label and report omitted unsafe targets.
+- Read paragraphs and tables in block-level smart tags. For alternate content, prefer a fallback containing blocks or use the first choice with blocks. Render only one representation. Report unconverted block containers in Document Information.
 - Resolve embedded images referenced by the main document through OOXML relationships, emit relative Markdown references such as `![alt](images/image-001.png)`, and preserve the original embedded image bytes for ZIP export.
 - Only images that are actually resolved from converted main-document content are exported; external image references are never downloaded.
 - Detect merged table cells, text boxes, SmartArt, and embedded objects where practical and surface concrete warnings.
@@ -75,7 +76,7 @@ Generated Markdown uses a GitHub-Flavored-Markdown-compatible subset where pract
 - Convert title placeholders to level-2 Markdown headings.
 - Convert text shapes, basic bold/italic/strikethrough runs, hyperlinks, content-placeholder bullet levels, and tables.
 - Append Speaker Notes under a consistent `### Speaker Notes` heading when a slide contains notes text.
-- Preserve external hyperlink targets as Markdown without requesting them.
+- Preserve supported hyperlink targets as Markdown without requesting them. Keep the label and report omitted unsafe targets.
 - Resolve embedded slide / notes images through `p:pic` / DrawingML relationships, emit relative Markdown image references, and preserve original embedded image bytes for ZIP export.
 - Externally linked images may remain as Markdown URLs but are never downloaded.
 - Detect charts, SmartArt/diagram parts, audio/video media, embedded objects, animations/transitions, and external links where practical and surface concrete warnings.
@@ -148,7 +149,9 @@ Each successful conversion exposes three result views:
 - **Preview** — safe local rendering of the generated Markdown subset.
 - **Information** — source filename, type, size, generated Markdown size, format-specific statistics, and concrete warnings.
 
-The preview renderer must not execute raw HTML and must not automatically load remote images.
+The preview renderer must not execute raw HTML or automatically load remote images. Read balanced parentheses in Markdown link and image destinations. Render angle-bracket HTTP, HTTPS and mailto links, including PDF link annotations, with the same URL checks as ordinary links. For a rejected Markdown link, display only the label.
+
+Markdown size follows the current editor text. Document statistics, including character counts, describe the source at conversion time.
 
 ## 5. Output filename and asset ZIP
 
@@ -163,7 +166,7 @@ The user can edit the output filename before saving.
 - Optional Base64 output uses `<name>-embedded.md` and replaces extracted `images/...` references with `data:<mime>;base64,...` URIs. It is user-initiated, does not change the normal Markdown result, and may substantially increase Markdown file size.
 - Extracted images are stored without recompression so their bytes match the embedded Office assets.
 - Image output names are deterministic (`images/image-001.ext`, `image-002.ext`, ...), preserve a compatible source extension, and cannot overwrite the Markdown file.
-- Batch export uses `document-to-markdown.zip`. Each successful document is placed in its own sanitized folder with its `.md` and any `images/` assets. Duplicate folder names are suffixed (`name-2`, `name-3`, ...) rather than overwritten.
+- Batch export uses `document-to-markdown.zip`. Normalize each output name just as for an individual save, even before the filename field loses focus. Each successful document is placed in its own sanitized folder with its `.md` and any `images/` assets. Duplicate folder names are suffixed (`name-2`, `name-3`, ...) rather than overwritten.
 
 ## 6. Data and privacy
 
@@ -223,7 +226,7 @@ The UI distinguishes both per-file and batch states:
 
 Failed and cancelled rows expose a localized Retry button. Retry keeps the same queue entry, source file, and output filename; it clears the previous error/result and requeues conversion. Processing rows cannot retry until cancellation has settled. Repeated clicks do not create duplicate work.
 
-A failed or cancelled file must not stop remaining queued files from being processed.
+A failed or cancelled file must not stop remaining queued files from being processed. Keep the selected row and its details when the queue finishes, including a failed or cancelled selection.
 
 A failed conversion must explain what happened and suggest a useful next action where possible.
 
@@ -250,7 +253,7 @@ Required:
 - sufficient contrast
 - touch-friendly controls
 - labels for file input and output filename
-- `aria-live` processing/status announcements
+- `aria-live` processing/status announcements including PDF page progress
 - Escape closes dialogs
 - Enter / Space activate buttons
 - focus restoration after confirmation dialogs
@@ -341,7 +344,7 @@ Legacy `.doc` / `.ppt`, AI summarization, external AI APIs, remote URL conversio
 ## Header, file picker, Help and footer
 
 - Show the localized app name, language switch and Help button in the header, without a version label. Keep the picker and keyboard controls reachable at 320px. The native file input must not add an invisible Tab stop.
-- On desktop, show a drop target and a short local-processing badge before loading files; put the version, MIT license and repository link in the footer. At up to 600px wide or on short coarse-pointer screens (up to 520px high), hide drag instructions and keep the picker and working navigation available.
+- On desktop, show the drop target and local-processing badge before loading files. Show the version, MIT license and configured repository link in the footer above 820px. At 820px or less, hide the footer and the local-processing badge. At up to 600px wide or on short coarse-pointer screens (up to 520px high), also hide drag instructions and keep the picker and working navigation available.
 - Show one total for the file queue. Preserve the first row click after renaming an output and keep keyboard focus on the matching action after updates. After removal focus a surviving file, not its delete button, or return to Choose files for an empty queue.
 - Help opens at the beginning, scrolls independently and closes with Escape, the backdrop or Close. Keep local processing and unsaved-edit limitations visible. End with a collapsed About this app disclosure on every screen: version from app config, UTC build time from the manifest, MIT text and third-party notices including the manifest dependency count.
 - Keep the existing 48px SVG crop from PR #8. The header, favicon and loader use the same canonical artwork.
@@ -382,7 +385,7 @@ Use shared header/main/footer content width and gutter; keep the existing mobile
 
 ### Release safeguards
 
-- Keep the previous result and edit history until reconversion succeeds. Restore them on cancellation or failure. Initial failed conversions still expose retry.
+- During queued or active reconversion, keep the previous Markdown, Preview and Info available. Make the editor read-only and exclude the pending document from batch ZIP and combined exports. Replace the result and clear history only on success. Cancellation or failure restores editing with undo and redo intact. Initial failed conversions still expose retry.
 - ZIP input validates directory bounds, local header names/methods and CRC-32 of read entries. ZIP export rejects duplicate and traversal paths, caps output at 512 MiB, and embedded Markdown estimates expansion including repeated references (64 million code units).
 - Reject malformed quoted CSV/TSV fields; show actionable localized errors. Text encoding is displayed only for text inputs. External image URLs with unsafe schemes are omitted; user-initiated link navigation is not part of the no-automatic-network guarantee.
 
@@ -396,6 +399,7 @@ Use shared header/main/footer content width and gutter; keep the existing mobile
 
 - Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
 - Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
-- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Copy only the public app name, version, build time, variant (`readable` or `self-extract`) and source revision when available. The loader sets its variant after unpacking the byte-identical readable HTML. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Include the original `LICENSE` once and group `THIRD_PARTY_NOTICES.md` and the verified bundled texts under **Bundled licenses and credits**.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.

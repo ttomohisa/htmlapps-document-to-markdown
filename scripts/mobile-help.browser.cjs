@@ -11,6 +11,33 @@ const manifest = require('../dist/dependency-manifest.json');
 const builtAt = manifest.generatedAtUtc.slice(0, 16).replace('T', ' ') + ' UTC';
 
 
+async function verifyAboutCopy(page, file, body) {
+  const info = page.locator('[data-bk-info]');
+  const variant = file.includes('self-extract') ? 'self-extract' : 'readable';
+  assert.equal(await info.getAttribute('data-variant'), variant);
+  const revision = await info.getAttribute('data-revision');
+  const expected = [manifest.app.name, 'v' + manifest.app.version, builtAt, variant, revision].filter(Boolean).join(' / ');
+  // Exercise manual copying in an offline browser without writing to the host clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+  await info.locator('[data-bk-copy]').focus();
+  await page.keyboard.press('Enter');
+  const manual = info.locator('[data-bk-select]');
+  await manual.waitFor({ state: 'visible' });
+  assert.equal(await manual.inputValue(), expected);
+  assert.ok(await manual.evaluate(el => el === document.activeElement && el.selectionStart === 0 && el.selectionEnd === el.value.length));
+  await page.evaluate(() => { delete navigator.clipboard; });
+
+  const notices = page.locator('[data-bk-notices]');
+  await notices.locator(':scope > summary').click();
+  const last = notices.locator('details').last();
+  await last.locator('summary').click();
+  await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const text = await last.locator('pre').boundingBox(), visible = await body.boundingBox();
+  assert.ok(text && text.y + text.height <= visible.y + visible.height + 1, 'Last line of the bundled license is reachable');
+  assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'License fits Help');
+  await notices.locator(':scope > summary').click();
+}
+
 async function prepareApp(page,width,label){
  assert.equal(await page.locator('#heroTitle').count(),0,label+': no hero title');
  assert.equal(await page.locator('[data-i18n="dropSub"]').count(),0,label+': no redundant drop subtitle');
@@ -142,6 +169,7 @@ async function main() {
               assert.notEqual(await page.locator('#buildVersion').innerText(), '—', label);
               assert.ok(!['','—','-'].includes((await page.locator("#dependencyCount").innerText()).trim()),label+': populated metadata');
             }
+            if (width === 320 || width === 1360) await verifyAboutCopy(page, file, body);
             await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
             const finalItem = page.locator(buildSelector + ' > details:last-child > summary');
             const finalBox = await finalItem.boundingBox(), bodyBox = await body.boundingBox();

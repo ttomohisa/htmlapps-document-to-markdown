@@ -203,6 +203,9 @@ $wrapper = @"
       document.open("text/html", "replace");
       document.write(html);
       document.close();
+      // Keep the compressed payload byte-identical to the readable build.
+      const info = document.querySelector("[data-bk-info]");
+      if (info) info.dataset.variant = "self-extract";
     };
 
     unpack().catch(fail);

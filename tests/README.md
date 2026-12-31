@@ -62,7 +62,7 @@ The PDF.js tests compare the standard text API with reader-only streams, preserv
 
 ## Automated app regressions (v1.0.1)
 
-Run `npm ci --ignore-scripts` then `npm test` in this directory with Node.js 24. The repository check runs both commands too. The harness evaluates the actual inline app script in jsdom, with native Node File/Blob/decompression APIs; it does not execute imported document scripts or load external assets. Browser-native PDF, picker, download and layout behavior require the separate browser acceptance pass.
+Run `npm ci --ignore-scripts` then `npm test` in this directory with Node.js 24. The repository check runs both commands too. The harness evaluates the inline app and version-copy scripts in jsdom, with native Node File/Blob/decompression APIs. Most tests use the source template. The offline metadata and license checks use the generated root HTML, so rebuild after changing the template or build inputs. The harness does not execute imported document scripts or load external assets. Browser-native PDF, picker, download and layout behavior require the separate browser acceptance pass.
 
 `fixtures/style-lists.docx` is a synthetic Word document using the built-in ListBullet style. It reproduces the previously flattened style-inherited bullets. The suite also covers basedOn inheritance, direct overrides and numId zero, existing DOCX/PPTX/XLSX fixtures, text formats, invalid files, partial conversions, cancellation/retry, stale-work reset, byte-preserved images, exact Markdown saves, duplicate-name batch ZIPs, and localized headers.
 

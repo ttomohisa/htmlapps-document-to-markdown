@@ -53,7 +53,7 @@ function pdfReader(t, options = {}) {
   const page = {
     isPureXfa: options.xfa,
     getViewport: () => ({ width: 600 }),
-    getAnnotations: async () => [],
+    getAnnotations: async () => options.annotations || [],
     async getTextContent() {
       calls.push('normal');
       if (options.fail || !(options.asyncIterator || options.xfa)) throw new TypeError('Cannot read text');
@@ -75,7 +75,7 @@ function pdfReader(t, options = {}) {
     promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
     async destroy() { calls.push('destroy'); }
   }) });
-  return { calls, convert: () => app.convertFile(fixture('sample.pdf')) };
+  return { calls, app, window, convert: () => app.convertFile(fixture('sample.pdf')) };
 }
 
 test('PDF streams without async iteration preserve the usual text across chunks and release the reader', async t => {
@@ -103,4 +103,16 @@ test('a failed PDF reader is not reported as a scan or retried; only a readable 
   const scan = pdfReader(t, { empty: true });
   await assert.rejects(scan.convert, /PDF_NO_TEXT/);
   assert.deepEqual(scan.calls, ['stream', 'release', 'destroy']);
+});
+
+test('PDF link annotations become preview links and page progress is announced', async t => {
+  const url = 'https://example.test/help_(reference)';
+  const reader = pdfReader(t, { annotations: [{subtype:'Link', url}] });
+  const { document } = reader.window;
+  assert.ok(document.querySelector('#processingText').closest('[aria-live="polite"]'));
+  const result = await reader.convert();
+  assert.ok(result.markdown.includes('- <' + url + '>'));
+  const preview = document.createElement('div');
+  preview.innerHTML = reader.app.markdownToSafeHtml(result.markdown);
+  assert.equal(preview.querySelector('li a').getAttribute('href'), url);
 });

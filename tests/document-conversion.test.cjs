@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { launch, fixture, until, plain, config } = require('./app-harness.cjs');
+const { launch, launchBuilt, fixture, until, plain, config } = require('./app-harness.cjs');
 const xml = contents => `<w:root xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${contents}</w:root>`;
 const numbered = '<w:abstractNum w:abstractNumId="8"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="8"/></w:num>';
 function paragraphInfo(app, styles, properties) {
@@ -70,7 +70,7 @@ test('clear while a conversion is waiting prevents stale results from reappearin
 });
 test('localized header keeps the language switch and Help separate from the version in the footer', t => {
   for (const lang of ['en', 'ja']) {
-    const { document } = launch(t, lang); const button = document.querySelector('#languageButton');
+    const { document } = launchBuilt(t, lang); const button = document.querySelector('#languageButton');
     assert.equal(button.textContent, lang === 'ja' ? 'EN' : 'JA'); assert.equal(button.title, button.getAttribute('aria-label'));
     assert.equal(document.querySelector('header h1')?.textContent, lang === 'ja' ? config.nameJa : config.name);
     assert.ok(!document.querySelector('header').textContent.includes(config.version));
@@ -78,7 +78,7 @@ test('localized header keeps the language switch and Help separate from the vers
     assert.equal(footer.querySelector('#footerVersion')?.textContent, 'v' + config.version);
     assert.match(footer.textContent, /MIT License/);
     const link = footer.querySelector('a');
-    assert.equal(link.href, 'https://github.com/ttomohisa/htmlapps-document-to-markdown');
+    assert.equal(link.href, `https://github.com/${config.repository.owner}/${config.repository.name}`);
     assert.ok(link.relList.contains('noopener') && link.relList.contains('noreferrer'));
     assert.equal(document.querySelector('#helpButton').title, document.querySelector('#helpButton').getAttribute('aria-label'));
     if (lang === 'ja') assert.equal(document.querySelector('[data-i18n="localBadge"]').textContent, '完全ローカル処理');
@@ -374,4 +374,18 @@ test('malformed quoted CSV rejects trailing text',async t=>{
 test('HTML unsafe image URL is not retained and parentheses are encoded in links',async t=>{
  const {app}=launch(t);const r=await app.convertFile(new File(['<p><img alt="sample" src="javascript:bad"><a href="https://example.test/a(b)">link</a></p>'],'safe.html'));
  assert.doesNotMatch(r.markdown,/javascript:/);assert.match(r.markdown,/https:\/\/example\.test\/a\(b%29/);
+});
+
+test('Info distinguishes the current UTF-8 Markdown size from source character statistics', async t => {
+  const { app, document, window } = launch(t);
+  await app.addFiles([new File(['ABC'], 'note.txt')]);
+  await until(() => !app.busy);
+  const editor = document.querySelector('#markdownOutput');
+  editor.value = '文書';
+  editor.dispatchEvent(new window.Event('input'));
+  const size = () => [...document.querySelectorAll('#infoContent .info-row')]
+    .find(row => row.querySelector('dt').textContent === 'Current Markdown size')?.querySelector('dd').textContent;
+  await until(() => size() === '6 B');
+  assert.equal(document.querySelector('#infoContent .stat-value').textContent, '3');
+  assert.match(document.querySelector('#statsHeading').textContent, /at conversion/);
 });

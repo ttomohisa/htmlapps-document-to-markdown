@@ -55,7 +55,7 @@ The template build validates pinned dependencies, single-file output, CSP, runti
 
 1. Select **Choose files**. On a computer you can also drop documents in the dashed area.
 2. Files convert in order. Use **Add files** or drop more files on the list.
-3. Select a file to edit its Markdown, preview it or check the **Info** tab for missing content. On phones, switch views with the bottom tabs.
+3. Your selection stays the same when the queue finishes, even if the selected file failed or was cancelled. Select a converted file to edit its Markdown, preview it or check **Info** for missing content. On phones, switch views with the bottom tabs.
 4. Edit the output name beside the save controls. If the Markdown references images extracted from the document, choose how to save them. **Copy** always copies the editor text.
 5. Use **Review batch ZIP** to check which Markdown and image files will be saved. Partial results are included; failed, cancelled and unfinished files are listed but not saved. Available page, slide and sheet details show what was left out.
 
@@ -63,7 +63,7 @@ Open **? → About this app** at the end of Help for the version, UTC build time
 
 ### Editable workspace and conversion settings
 
-The desktop workspace shows the file queue and selected result, with Markdown, Preview, Split and Info views. On phones, the file name, format, Save and Copy stay above the editor and the bottom tabs remain available. At widths from 601 to 999 px, use **Go to result** and **File list** to move between the selected result and file list. Edit Markdown locally, undo/redo recent changes, restore the conversion result, search/replace literal text, and navigate via the outline. Edits are kept separately for each file during the session and are not persisted. Source statistics describe the conversion, not manual edits.
+The desktop workspace shows the file queue and selected result, with Markdown, Preview, Split and Info views. On phones, the file name, format, Save and Copy stay above the editor and the bottom tabs remain available. At widths from 601 to 999 px, use **Go to result** and **File list** to move between the selected result and file list. Edit Markdown locally, undo/redo recent changes, restore the conversion result, search/replace literal text, and navigate via the outline. Edits are kept separately for each file during the session and are not persisted. The Markdown size follows your edits. Source statistics describe the document at conversion time.
 
 Conversion settings apply to the next files before loading, or to a selected file when you choose Convert again. PDF pages, PowerPoint slides and visible Excel sheets can be selected by original number (for example `1, 3-5`). Non-text files ignore text encoding; formats without numbered units ignore ranges. Explicit text encodings include UTF-8, Shift_JIS, UTF-16LE/BE, EUC-JP and Windows-1252. Options control headings, inline formatting, links, Markdown tables (otherwise TSV code blocks), image references and speaker notes. Default settings preserve previous output. Range saving uses the converted source units; to export edited text, select the text or save the full Markdown. Combined output includes edits and can use source filenames, separators and embedded images; without embedding, images are included in a ZIP with unique paths.
 
@@ -77,7 +77,7 @@ The format selector appears when the edited Markdown references images extracted
 - **ZIP with images** — Saves the Markdown and its referenced images together. Choose this if the destination does not display embedded images.
 - **Embed images** — Saves one `-embedded.md` file with Base64 images. The file is larger, and some Markdown readers may not display the embedded images.
 
-These choices do not change the editor text, Copy or range exports. In a batch ZIP, each included document has its own folder with its Markdown and referenced images. If the batch changes while the review is open, the list is updated and you confirm it again.
+These choices do not change the editor text, Copy or range exports. Batch ZIP uses the same base filename as an individual save. Each included document has its own folder with its Markdown and referenced images. If the batch changes while the review is open, the list is updated and you confirm it again.
 
 ### Conversion quality report
 
@@ -126,7 +126,7 @@ Document to Markdown does not upload selected document content.
 - Content Security Policy includes `connect-src 'none'`.
 - PDF.js, its worker, and required Japanese CMaps are embedded at build time.
 - Scripts inside imported HTML are not executed.
-- External links and externally referenced images are not fetched automatically.
+- External links and externally referenced images are not fetched automatically. Preview supports URLs with parentheses and angle-bracket links such as PDF annotations. Word and PowerPoint links with unsafe targets keep their labels.
 - Source documents, generated Markdown, and extracted images are not automatically persisted.
 
 The GitHub Pages version requires the initial HTML request. For use with the network fully disconnected, open the generated `dist/index.html` locally.
@@ -174,8 +174,8 @@ Local previews show supported embedded raster images (up to 100 unique images an
 
 ### Export and reconversion limits
 
-Failed or cancelled reconversion preserves the previous result and edit history. ZIP exports are capped at 512 MiB and embedded Markdown at an estimated 64 million UTF-16 code units. Markdown rendering varies across readers. Opening an external link manually initiates a browser request.
+During reconversion you can read the previous result in Markdown, Preview and Info. Your edits and history are replaced only when reconversion succeeds. ZIP exports are capped at 512 MiB and embedded Markdown at an estimated 64 million UTF-16 code units. Markdown rendering varies across readers. Opening an external link manually initiates a browser request.
 
 ## Version and licensing
 
-In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** includes the app name, version, build time, build type (`readable` or `self-extract`) and source revision when available. It excludes filenames and document content. If the browser blocks clipboard access, copy the selected text manually. Open **Bundled licenses and credits** for the original third-party terms.

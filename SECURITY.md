@@ -16,7 +16,7 @@ Please report security issues privately to the repository owner rather than publ
 
 ## Office Open XML safety
 
-DOCX, PPTX, and XLSX files are treated as untrusted ZIP/XML input. The app does not execute macros, spreadsheet formulas, media, animations, or embedded objects. v1.1.0 rejects encrypted packages, limits central-directory entry counts, declared and actual expanded sizes, validates entry CRC-32 and directory/local header consistency, and only accepts STORE / DEFLATE ZIP entries required by normal OOXML documents. External hyperlinks and externally linked images may be retained as Markdown references but are never requested automatically. Embedded DOCX/PPTX image bytes are read only from the selected OOXML package and used in local Blob previews and user-initiated exports.
+DOCX, PPTX, and XLSX files are treated as untrusted ZIP/XML input. The app does not execute macros, spreadsheet formulas, media, animations, or embedded objects. v1.1.0 rejects encrypted packages, limits central-directory entry counts, declared and actual expanded sizes, validates entry CRC-32 and directory/local header consistency, and only accepts STORE / DEFLATE ZIP entries required by normal OOXML documents. Word and PowerPoint hyperlink and external image targets use the same URL checks as Preview. Unsafe targets are omitted and reported. External references are never requested automatically. Embedded DOCX/PPTX image bytes are read only from the selected OOXML package and used in local Blob previews and user-initiated exports.
 
 
 ## PDF safety
